@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NicoKlas | Master-Werkblad 3.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Verdana:wght@400;700&display=swap');
+
+        :root {
+            --gevel-donker: #d1cdc3;
+            --gevel-licht: #e5e2db;
+        }
+
+        body {
+            background-color: var(--gevel-licht);
+            font-family: 'Verdana', sans-serif;
+        }
+
+        .strak-input {
+            background: white;
+            border: 1px solid black;
+            border-radius: 0;
+            padding: 8px;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .aside-panel {
+            background-color: var(--gevel-donker);
+            border: 1px solid black;
+        }
+
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin: 40px auto;
+            padding: 3rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .schrijflijn {
+            border-bottom: 1px solid #000;
+            position: relative;
+        }
+
+        .badge-zwart {
+            background: black;
+            color: white;
+            padding: 2px 10px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        .woord-tekst {
+            font-weight: normal !important;
+        }
+
+        .kluts-start {
+            font-weight: bold !important;
+            text-decoration: underline;
+        }
+
+        .correctie-tekst {
+            color: #e74c3c;
+            font-style: italic;
+            position: absolute;
+            bottom: 2px;
+            left: 0;
+            width: 100%;
+        }
+
+        .cc-vermelding {
+            font-size: 9px;
+            color: #d1d5db;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-top: 2rem;
+            width: 100%;
+            text-align: right;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; margin: 0; }
+            .a4-page { box-shadow: none; width: 100%; padding: 1cm; margin: 0; page-break-after: always; }
+            .badge-zwart { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .kluts-start { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+
+        input[type="range"], input[type="checkbox"] { accent-color: #000; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+        
+        <aside class="aside-panel p-6 h-fit no-print">
+            <h2 class="text-[10px] font-bold uppercase tracking-widest text-black/50 mb-6">INSTELLINGEN</h2>
+            
+            <div class="mb-6">
+                <label class="text-xs font-bold uppercase text-black mb-2 block">Oefentype</label>
+                <select id="type-select" class="strak-input" onchange="generateExercise()">
+                    <option value="invullen">Invullen</option>
+                    <option value="overschrijven">Overschrijven</option>
+                    <option value="kluts">Klutswoord</option>
+                    <option value="sorteren">Sorteren</option>
+                </select>
+            </div>
+
+            <div class="mb-6">
+                <label class="text-xs font-bold uppercase text-black mb-2 block">Graad</label>
+                <select id="graad-select" class="strak-input" onchange="generateExercise()">
+                    <option value="1">1ste Graad</option>
+                    <option value="2">2de Graad</option>
+                </select>
+            </div>
+
+            <div class="mb-6">
+                <label class="text-xs font-bold uppercase text-black mb-2 block">
+                    Aantal woorden: <span id="count-val">12</span>
+                </label>
+                <input type="range" id="count-slider" min="4" max="24" step="2" value="12" class="w-full" oninput="generateExercise()">
+            </div>
+
+            <div class="mb-6">
+                <label class="text-xs font-bold uppercase text-black mb-2 block">Lettergrootte: <span id="font-size-val">16</span>px</label>
+                <input type="range" id="font-slider" min="12" max="24" value="16" class="w-full" oninput="updateStyles()">
+            </div>
+
+            <div class="mb-6">
+                <label class="text-xs font-bold uppercase text-black mb-2 block">Schrijfruimte: <span id="spacing-val">35</span>px</label>
+                <input type="range" id="spacing-slider" min="20" max="50" value="35" class="w-full" oninput="updateStyles()">
+            </div>
+
+            <div class="mb-8 flex items-center gap-2 pt-2 border-t border-black/10">
+                <input type="checkbox" id="key-checkbox" onchange="generateExercise()">
+                <label for="key-checkbox" class="text-xs font-bold uppercase text-black cursor-pointer">Verbetersleutel genereren</label>
+            </div>
+
+            <button onclick="generateExercise()" class="w-full bg-black text-white text-xs font-bold uppercase tracking-widest py-4 mb-3 hover:bg-zinc-800">GENEREER</button>
+            <button onclick="window.print()" class="w-full bg-white border border-black text-black text-xs font-bold uppercase tracking-widest py-4 hover:bg-zinc-50">PRINT PDF</button>
+        </aside>
+
+        <main class="md:col-span-3">
+            <div id="werkblad" class="a4-page">
+                <div class="flex justify-between items-start border-b-2 border-black pb-4 mb-8">
+                    <div class="flex flex-col">
+                        <h1 class="text-3xl font-black uppercase tracking-tighter leading-none">EI OF IJ</h1>
+                        <div><span class="badge-zwart" id="badge-label">INVULLEN</span></div>
+                    </div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-2">
+                        Naam: ............................................................
+                    </div>
+                </div>
+                <div id="exercise-grid" class="grid grid-cols-2 gap-x-12 gap-y-8"></div>
+                <div id="sorteer-kolommen" class="hidden grid grid-cols-2 gap-x-12 mt-8">
+                    <div class="border border-black p-4"><h3 class="text-center font-bold border-b border-black mb-4 pb-2">EI</h3><div id="ei-lijnen"></div></div>
+                    <div class="border border-black p-4"><h3 class="text-center font-bold border-b border-black mb-4 pb-2">IJ</h3><div id="ij-lijnen"></div></div>
+                </div>
+                <div class="cc-vermelding mt-auto">CC BY-NC-SA 4.0 NicoKlas</div>
+            </div>
+
+            <div id="sleutel-pagina" class="a4-page hidden">
+                <div class="flex justify-between items-start border-b-2 border-black pb-4 mb-8">
+                    <div class="flex flex-col">
+                        <h1 class="text-3xl font-black uppercase tracking-tighter leading-none">EI OF IJ</h1>
+                        <div><span class="badge-zwart">VERBETERSLEUTEL</span></div>
+                    </div>
+                </div>
+                <div id="key-grid" class="grid grid-cols-2 gap-x-12 gap-y-8"></div>
+                <div id="key-sorteer-kolommen" class="hidden grid grid-cols-2 gap-x-12 mt-8">
+                    <div class="border border-black p-4"><h3 class="text-center font-bold border-b border-black mb-4 pb-2">EI</h3><div id="key-ei-lijnen"></div></div>
+                    <div class="border border-black p-4"><h3 class="text-center font-bold border-b border-black mb-4 pb-2">IJ</h3><div id="key-ij-lijnen"></div></div>
+                </div>
+                <div class="cc-vermelding mt-auto">CC BY-NC-SA 4.0 NicoKlas</div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const woordenData = {
+            1: ["ei", "hei", "kei", "mei", "wei", "zei", "geit", "prei", "klei", "brei", "eik", "eind", "feit", "plein", "klein", "trein", "sein", "steil", "dweil", "zeil", "reis", "meid", "sprei", "mij", "jij", "hij", "zij", "bij", "rij", "blij", "pijl", "pijn", "mijn", "ijs", "dij", "dijk", "lijf", "lijk", "lijst", "lijn", "pijp", "prijs", "rijm", "rijp", "rijst", "schijn", "schrijf", "spijt", "stijf", "wijs", "wijk"],
+            2: ["aardbei", "allebei", "arbeid", "beitel", "bereik", "bereiden", "afscheiding", "bedreiging", "verspreiding", "voorbereiding", "bescheiden", "eikel", "eiland", "eigen", "geheim", "heimwee", "fontein", "keizer", "marsepein", "leiding", "omheining", "paleis", "reiger", "seizoen", "steiger", "terrein", "veilig", "weigeren", "karwei", "medicijn", "waarschijnlijk", "tegelijkertijd", "tevoorschijn", "wederzijds"]
+        };
+
+        let currentSelection = [];
+
+        function updateStyles() {
+            const fs = document.getElementById('font-slider').value;
+            const sp = document.getElementById('spacing-slider').value;
+            document.getElementById('font-size-val').innerText = fs;
+            document.getElementById('spacing-val').innerText = sp;
+            document.querySelectorAll('.exercise-item, .sort-item, .woord-tekst, .key-item').forEach(i => {
+                i.style.fontSize = fs + 'px';
+                const line = i.querySelector('.schrijflijn');
+                if(line) line.style.height = sp + 'px';
+            });
+        }
+
+        function scramble(word) {
+            if (word.length <= 2) return `<span class="kluts-start">${word[0]}</span>${word.substring(1)}`;
+            
+            let letters = word.split('');
+            const firstLetter = letters.shift();
+            let scrambledPart;
+            let originalPart = letters.join('');
+            
+            do {
+                scrambledPart = [...letters].sort(() => Math.random() - 0.5).join('');
+            } while (scrambledPart === originalPart);
+
+            return `<span class="kluts-start">${firstLetter}</span>${scrambledPart}`;
+        }
+
+        function getExerciseVersion(word, type) {
+            if (type === "invullen") return word.replace(/ei|ij/g, "....");
+            if (type === "kluts") return scramble(word);
+            return word;
+        }
+
+        function generateExercise() {
+            const type = document.getElementById('type-select').value;
+            const graad = document.getElementById('graad-select').value;
+            const count = parseInt(document.getElementById('count-slider').value);
+            const showKey = document.getElementById('key-checkbox').checked;
+            
+            document.getElementById('count-val').innerText = count;
+            document.getElementById('badge-label').innerText = type.toUpperCase();
+
+            if (graad == "1") {
+                currentSelection = [...woordenData[1]].sort(() => 0.5 - Math.random()).slice(0, count);
+            } else {
+                const countM = Math.ceil(count * 0.75);
+                const poolM = [...woordenData[2]].sort(() => 0.5 - Math.random()).slice(0, countM);
+                const poolE = [...woordenData[1]].sort(() => 0.5 - Math.random()).slice(0, count - poolM.length);
+                currentSelection = [...poolM, ...poolE].sort(() => 0.5 - Math.random());
+            }
+
+            renderPage('exercise-grid', 'sorteer-kolommen', 'ei-lijnen', 'ij-lijnen', type, false);
+            
+            const keyPage = document.getElementById('sleutel-pagina');
+            if (showKey) {
+                keyPage.classList.remove('hidden');
+                renderPage('key-grid', 'key-sorteer-kolommen', 'key-ei-lijnen', 'key-ij-lijnen', type, true);
+            } else {
+                keyPage.classList.add('hidden');
+            }
+            updateStyles();
+        }
+
+        function renderPage(gridId, sortId, eiId, ijId, type, isKey) {
+            const grid = document.getElementById(gridId);
+            const sortDiv = document.getElementById(sortId);
+            grid.innerHTML = '';
+            sortDiv.classList.add('hidden');
+
+            if (type === "sorteren") {
+                grid.innerHTML = `<div class="col-span-full flex flex-wrap gap-3 p-4 border border-black mb-4 woord-tekst">${currentSelection.sort().map(w => `<span class="px-2 border border-gray-200">${w}</span>`).join('')}</div>`;
+                sortDiv.classList.remove('hidden');
+                const eiLijnen = document.getElementById(eiId);
+                const ijLijnen = document.getElementById(ijId);
+                eiLijnen.innerHTML = ''; ijLijnen.innerHTML = '';
+                
+                const correctEi = currentSelection.filter(w => w.includes('ei')).sort();
+                const correctIj = currentSelection.filter(w => w.includes('ij')).sort();
+
+                for(let i=0; i < (currentSelection.length/2 + 2); i++) {
+                    const answerEi = (isKey && correctEi[i]) ? `<span class="correctie-tekst">${correctEi[i]}</span>` : '';
+                    const answerIj = (isKey && correctIj[i]) ? `<span class="correctie-tekst">${correctIj[i]}</span>` : '';
+                    eiLijnen.innerHTML += `<div class="key-item mb-2 woord-tekst"><div class="schrijflijn w-full">${answerEi}</div></div>`;
+                    ijLijnen.innerHTML += `<div class="key-item mb-2 woord-tekst"><div class="schrijflijn w-full">${answerIj}</div></div>`;
+                }
+            } else {
+                currentSelection.forEach(woord => {
+                    const display = getExerciseVersion(woord, type);
+                    const answer = isKey ? `<span class="correctie-tekst">${woord}</span>` : '';
+                    grid.innerHTML += `<div class="exercise-item flex flex-col mb-4"><div class="woord-tekst">${display}</div><div class="schrijflijn w-full">${answer}</div></div>`;
+                });
+            }
+        }
+
+        window.onload = generateExercise;
+    </script>
+</body>
+</html>
